@@ -41,14 +41,18 @@ def test_crypto_analysis_rejects_fundamentals_only():
 
 
 def test_model_selection_uses_shared_catalog(monkeypatch):
+    # 本系のモデル一覧は版ごとに入れ替わるので、名前を直書きせずカタログの先頭を使う
+    from tradingagents.llm_clients.model_catalog import MODEL_OPTIONS
+
+    def first_model(mode):
+        entry = MODEL_OPTIONS["google"][mode][0]
+        return entry[1] if isinstance(entry, tuple) else entry
+
+    quick, deep = first_model("quick"), first_model("deep")
     monkeypatch.setenv("GOOGLE_API_KEY", "configured-for-test")
     assert normalize_model_selection(
-        {
-            "provider": "google",
-            "quick_model": "gemini-3.5-flash",
-            "deep_model": "gemini-3.1-pro-preview",
-        }
-    ) == ("google", "gemini-3.5-flash", "gemini-3.1-pro-preview")
+        {"provider": "google", "quick_model": quick, "deep_model": deep}
+    ) == ("google", quick, deep)
 
 
 def test_model_selection_rejects_unknown_model(monkeypatch):

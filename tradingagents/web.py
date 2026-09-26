@@ -57,7 +57,7 @@ def normalize_ticker(value: Any) -> str:
     if not all(ch.isalnum() or ch in "._-^=" for ch in ticker):
         raise ValueError("銘柄コードに使用できない文字が含まれています。")
     try:
-        from tradingagents.dataflows.symbol_utils import normalize_symbol
+        from tradingagents.dataflows.symbols import normalize_symbol
 
         return normalize_symbol(ticker)
     except Exception:
