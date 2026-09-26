@@ -481,8 +481,26 @@ class RequestHandler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
 
 
+def load_shared_keys() -> None:
+    """jitomini 共通の API キー（~/.config/jitomini/ai.env）で、.env に無いキーを補う。"""
+    try:
+        import model_hub
+    except ImportError:
+        home = Path(os.getenv("MODEL_HUB_HOME", "~/ai-work/model-hub")).expanduser()
+        if not (home / "model_hub" / "__init__.py").is_file():
+            return
+        import sys
+
+        sys.path.insert(0, str(home))
+        import model_hub
+    loaded = model_hub.load_keys()
+    if loaded:
+        LOGGER.info("shared API keys loaded: %s", ", ".join(loaded))
+
+
 def main() -> None:
     load_dotenv()
+    load_shared_keys()
     parser = argparse.ArgumentParser(description="TradingAgents web backend")
     parser.add_argument("--host", default=os.getenv("TRADINGAGENTS_WEB_HOST", "127.0.0.1"))
     parser.add_argument(
