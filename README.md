@@ -177,6 +177,26 @@ python -m cli.main     # alternative: run directly from source
 ```
 You will see a screen where you can select your desired tickers, analysis date, LLM provider, research depth, and more.
 
+### Local web UI
+
+The optional Japanese web UI uses the same model catalog and agent graph as the
+CLI. It stores a bounded analysis history in
+`~/.tradingagents/web/history.json` and does not require MongoDB or Redis.
+
+```bash
+# This Mac only
+python -m tradingagents.web --host 127.0.0.1 --port 8790
+
+# Trusted local network (no built-in authentication)
+python -m tradingagents.web --host 0.0.0.0 --port 8790
+```
+
+Open `http://127.0.0.1:8790`. The UI supports the US, Japan, and Hong Kong
+symbol formats, provider/model selection from the built-in catalog, persistent
+reports, and per-analysis token usage. API keys remain server-side and are
+never returned to the browser. Because the LAN mode has no authentication,
+only use it on a trusted network.
+
 ### Markets and tickers
 
 TradingAgents works with any market Yahoo Finance covers, using the exchange-suffixed ticker. Company identity and the alpha benchmark resolve automatically per market.

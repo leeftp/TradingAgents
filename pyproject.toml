@@ -53,6 +53,7 @@ include = ["tradingagents*", "cli*"]
 
 [tool.setuptools.package-data]
 cli = ["static/*"]
+tradingagents = ["web_static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
