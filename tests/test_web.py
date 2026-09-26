@@ -3,6 +3,8 @@ from datetime import date, timedelta
 import pytest
 
 from tradingagents.web import (
+    normalize_portfolio,
+    normalize_research_depth,
     WEB_STATIC_DIR,
     HistoryStore,
     Job,
@@ -119,3 +121,28 @@ def test_web_static_assets_exist():
     assert (WEB_STATIC_DIR / "index.html").is_file()
     assert (WEB_STATIC_DIR / "app.css").is_file()
     assert (WEB_STATIC_DIR / "app.js").is_file()
+
+
+def test_research_depth_accepts_cli_values_only():
+    assert normalize_research_depth(None) == 1
+    assert normalize_research_depth("3") == 3
+    assert normalize_research_depth(5) == 5
+    for bad in (2, "x", 0):
+        with pytest.raises(ValueError):
+            normalize_research_depth(bad)
+
+
+def test_portfolio_is_validated_and_normalized():
+    assert normalize_portfolio(None) is None
+    p = normalize_portfolio({"cash": 1000, "currency": "USD", "positions": [
+        {"ticker": " nvda ", "quantity": 10, "average_price": 150},
+        {"ticker": "", "quantity": 5},              # 空行は無視
+        {"ticker": "7203.t", "quantity": -3, "average_price": ""},
+    ]})
+    assert p["cash"] == 1000 and p["currency"] == "USD"
+    assert [(x["ticker"], x["quantity"], x["average_price"]) for x in p["positions"]] == [
+        ("NVDA", 10.0, 150.0), ("7203.T", -3.0, None)]
+    flat = normalize_portfolio({"cash": 500, "currency": "JPY", "positions": []})
+    assert flat["positions"] == []  # 現金のみ（持っていない）も渡せる
+    with pytest.raises(ValueError):
+        normalize_portfolio({"positions": [{"ticker": "AAPL", "quantity": "abc"}]})

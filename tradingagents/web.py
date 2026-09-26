@@ -134,8 +134,48 @@ def _default_model(provider: str, mode: str) -> str:
     return preferred if preferred in allowed else (allowed[0] if allowed else "")
 
 
+RESEARCH_DEPTHS = {1: "浅い（速い・安い）", 3: "標準", 5: "深い（遅い・高い）"}
+
+
+def normalize_research_depth(value: Any) -> int:
+    """議論の回数（強気・弱気の討論とリスク討論の往復数）。本系 CLI の research depth と同じ 1/3/5。"""
+    try:
+        depth = int(value) if value not in (None, "") else 1
+    except (TypeError, ValueError) as exc:
+        raise ValueError("分析の深さは 1・3・5 のいずれかです。") from exc
+    if depth not in RESEARCH_DEPTHS:
+        raise ValueError("分析の深さは 1・3・5 のいずれかです。")
+    return depth
+
+
+def normalize_portfolio(value: Any) -> dict[str, Any] | None:
+    """保有状況（任意）。本系の PortfolioContext と同じ形。未指定なら None（保有を考慮しない）。"""
+    if value in (None, "", {}):
+        return None
+    if not isinstance(value, dict):
+        raise ValueError("保有状況の形式が不正です。")
+    from tradingagents.portfolio import PortfolioContext
+
+    positions = []
+    for row in value.get("positions") or []:
+        ticker = str((row or {}).get("ticker") or "").strip()
+        if not ticker:
+            continue
+        positions.append({
+            "ticker": normalize_ticker(ticker),
+            "quantity": row.get("quantity"),
+            "average_price": row.get("average_price") if row.get("average_price") not in ("", None) else None,
+        })
+    data = {"cash": value.get("cash") if value.get("cash") not in ("", None) else None,
+            "currency": (str(value.get("currency") or "").strip() or None), "positions": positions}
+    try:
+        return PortfolioContext.model_validate(data).model_dump()
+    except Exception as exc:
+        raise ValueError(f"保有状況を読み取れません: {exc}") from exc
+
+
 def normalize_model_selection(payload: dict[str, Any]) -> tuple[str, str, str]:
-    provider = str(payload.get("provider") or "google").strip().lower()
+    provider = str(payload.get("provider") or "openai").strip().lower()
     provider_entry = next((item for item in available_providers() if item["id"] == provider), None)
     if provider_entry is None:
         raise ValueError("Web画面で利用できないLLMプロバイダーです。")
@@ -158,13 +198,14 @@ def normalize_model_selection(payload: dict[str, Any]) -> tuple[str, str, str]:
 def public_config() -> dict[str, Any]:
     providers = available_providers()
     configured_ids = {item["id"] for item in providers if item["configured"]}
-    requested = os.getenv("TRADINGAGENTS_LLM_PROVIDER", "google").lower()
+    requested = os.getenv("TRADINGAGENTS_LLM_PROVIDER", "openai").lower()
     provider = requested if requested in configured_ids else next(iter(configured_ids), requested)
     return {
         "provider": provider,
         "quick_model": _default_model(provider, "quick"),
         "deep_model": _default_model(provider, "deep"),
         "output_language": os.getenv("TRADINGAGENTS_OUTPUT_LANGUAGE", "Japanese"),
+        "research_depths": [{"id": k, "label": v} for k, v in RESEARCH_DEPTHS.items()],
         "api_key_configured": provider in configured_ids,
         "providers": providers,
         "markets": [
@@ -184,6 +225,8 @@ class Job:
     provider: str
     quick_model: str
     deep_model: str
+    research_depth: int = 1
+    portfolio: dict[str, Any] | None = None
     status: str = "queued"
     progress: str = "待機中"
     created_at: str = ""
@@ -260,6 +303,8 @@ class JobStore:
         provider: str,
         quick_model: str,
         deep_model: str,
+        research_depth: int = 1,
+        portfolio: dict[str, Any] | None = None,
     ) -> Job:
         job = Job(
             id=uuid.uuid4().hex,
@@ -269,6 +314,8 @@ class JobStore:
             provider=provider,
             quick_model=quick_model,
             deep_model=deep_model,
+            research_depth=research_depth,
+            portfolio=portfolio,
             created_at=datetime.now(timezone.utc).isoformat(),
         )
         with self._lock:
@@ -315,6 +362,8 @@ class JobStore:
                     "quick_think_llm": job.quick_model,
                     "deep_think_llm": job.deep_model,
                     "backend_url": None,
+                    "max_debate_rounds": job.research_depth,
+                    "max_risk_discuss_rounds": job.research_depth,
                     "output_language": os.getenv("TRADINGAGENTS_OUTPUT_LANGUAGE", "Japanese"),
                 }
             )
@@ -328,8 +377,13 @@ class JobStore:
                 config=config,
                 callbacks=[stats],
             )
+            portfolio = None
+            if job.portfolio is not None:
+                from tradingagents.portfolio import PortfolioContext
+
+                portfolio = PortfolioContext.model_validate(job.portfolio)
             final_state, decision = graph.propagate(
-                job.ticker, job.trade_date, asset_type=asset_type
+                job.ticker, job.trade_date, asset_type=asset_type, portfolio=portfolio
             )
             report_keys = (
                 "market_report",
@@ -468,6 +522,8 @@ class RequestHandler(BaseHTTPRequestHandler):
             trade_date = normalize_trade_date(payload.get("trade_date"))
             analysts = normalize_analysts(payload.get("analysts"), ticker)
             provider, quick_model, deep_model = normalize_model_selection(payload)
+            research_depth = normalize_research_depth(payload.get("research_depth"))
+            portfolio = normalize_portfolio(payload.get("portfolio"))
             job = JOBS.create(
                 ticker,
                 trade_date,
@@ -475,6 +531,8 @@ class RequestHandler(BaseHTTPRequestHandler):
                 provider,
                 quick_model,
                 deep_model,
+                research_depth,
+                portfolio,
             )
             self._json(HTTPStatus.ACCEPTED, asdict(job))
         except (ValueError, json.JSONDecodeError) as exc:

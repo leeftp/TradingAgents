@@ -65,6 +65,23 @@
               <label><input type="checkbox" name="analyst" value="fundamentals" checked><span><b>財務</b><small>業績・バリュエーション</small></span></label>
             </div>
 
+            <div class="divider"></div>
+            <p class="field-label">分析の深さ</p>
+            <label><span>議論の回数（強気・弱気の討論とリスク討論の往復）</span><select id="research-depth"></select></label>
+
+            <div class="divider"></div>
+            <details id="portfolio-box" class="portfolio-box">
+              <summary><span class="field-label" style="display:inline">保有状況を考慮する</span> <small id="portfolio-summary">（使わない）</small></summary>
+              <label class="portfolio-toggle"><input type="checkbox" id="portfolio-enabled"><span>この分析に保有状況を渡す（トレーダー・リスク担当・ポートフォリオ担当が自分の保有を前提に判断する）</span></label>
+              <div class="field-grid">
+                <label><span>現金</span><input id="portfolio-cash" type="number" min="0" step="any" placeholder="例: 25000"></label>
+                <label><span>通貨</span><select id="portfolio-currency"><option>USD</option><option>JPY</option><option>HKD</option></select></label>
+              </div>
+              <div id="positions" class="positions"></div>
+              <button type="button" id="add-position" class="secondary">＋ 保有銘柄を追加</button>
+              <p class="privacy-note">入力内容はこのブラウザにだけ記憶します。保有ゼロ（現金のみ）の場合も「渡す」にすると「持っていない」前提で判断します。</p>
+            </details>
+
             <button id="submit" class="primary" type="submit"><span>分析を開始</span><b>→</b></button>
           </form>
 
