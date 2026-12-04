@@ -7,11 +7,12 @@
  */
 import type { Capability } from "./capabilities.js";
 
-export type ProviderName = "tauric" | "yahoo" | "polymarket";
+export type ProviderName = "tauric" | "moomoo" | "yahoo" | "polymarket";
 
 export const ROUTES: { readonly [Name in Capability]: readonly ProviderName[] } = {
-  quotes: ["tauric", "yahoo"],
-  priceHistory: ["tauric", "yahoo"],
+  // jitomini: moomoo OpenD (when MOOMOO_BRIDGE_URL is set) before Yahoo.
+  quotes: ["tauric", "moomoo", "yahoo"],
+  priceHistory: ["tauric", "moomoo", "yahoo"],
   statements: ["tauric"],
   filings: ["tauric"],
   news: ["tauric"],

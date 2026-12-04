@@ -20,6 +20,7 @@ import {
 import { DEFAULT_LIMITS, type Limits, MODEL, SYNC } from "../contracts/limits.js";
 import type { Capability, DailyBars, PriceHistory } from "../data/capabilities.js";
 import { DataError } from "../data/errors.js";
+import { moomooProvider } from "../data/moomoo/provider.js";
 import { PolymarketClient } from "../data/polymarket/client.js";
 import { polymarketProvider } from "../data/polymarket/provider.js";
 import { CAPABILITY_LABELS, type KeyFix, type Providers, route } from "../data/router.js";
@@ -272,6 +273,10 @@ export function dataProviders(
             }),
           ),
         }
+      : {}),
+    // jitomini: moomoo OpenD through the local read-only bridge (web/opend_bridge.py).
+    ...(process.env.MOOMOO_BRIDGE_URL
+      ? { moomoo: moomooProvider({ baseUrl: process.env.MOOMOO_BRIDGE_URL, now: clock }) }
       : {}),
     yahoo: yahooProvider({ now: clock, ...(settings.fetch ? { fetch: settings.fetch } : {}) }),
     polymarket: polymarketProvider(new PolymarketClient(settings.fetch ?? fetch)),

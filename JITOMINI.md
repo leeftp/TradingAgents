@@ -22,6 +22,19 @@ project_portal（http://jitoMini.local:8090）の「TradingAgents Research Desk�
 - 分析の深さ 1/3/5 = 1 問の時間上限 10m/20m/40m（`--limit question.time`）
 - セッション同期は既定で off（`TRADINGAGENTS_SYNC=off`）
 
+## データ源: moomoo OpenD（jitomini 追加分）
+
+現在値と株価履歴（日足）は **Tauric → moomoo OpenD → Yahoo** の順で取る（`src/data/routes.ts`）。
+財務・開示・ニュースは従来どおり Tauric キーが必要。
+
+- `web/opend_bridge.py`: OpenD（127.0.0.1:11111）を **相場コンテキストだけ** で読む中継。127.0.0.1:8792 で待ち受け、
+  取引用コンテキストは作らない。`run.sh` が `/usr/bin/python3`（moomoo SDK 入り）で一緒に起動する
+- `src/data/moomoo/provider.ts`: v1 側のプロバイダー。`MOOMOO_BRIDGE_URL` があるときだけ有効
+- 銘柄の対応: `AAPL`・米国の MIC → `US.AAPL`、`XHKG:700` → `HK.00700`、`XTKS:7203` → `JP.7203`
+- OpenD が止まっている・相場権限が無い（例: 日本株）・履歴 K 線の枠を使い切った、のどれでも Yahoo に回る
+- 止めたいときは portal の起動環境で `OPEND_BRIDGE=off`
+- 本系の取り込みで衝突しうるのは `src/data/routes.ts` と `src/engine/factory.ts` の数行だけ
+
 ## 本系の最新を取り込む
 
 ```bash

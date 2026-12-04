@@ -1,7 +1,8 @@
 #!/bin/zsh
 # Research Desk（TradingAgents v1）を LAN で動かす起動スクリプト。project_portal から起動・停止する。
 # 1. 本系 v1（TypeScript CLI）を、このチェックアウトのコミットでまだビルドしていなければビルドする
-# 2. 標準ライブラリだけの Web サーバ（web/research_desk.py）を 0.0.0.0:8790 で起動する
+# 2. moomoo OpenD の閲覧専用中継（web/opend_bridge.py）を 127.0.0.1:8792 で起動する
+# 3. 標準ライブラリだけの Web サーバ（web/research_desk.py）を 0.0.0.0:8790 で起動する
 set -eu
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
 REPO="${0:A:h:h}"
@@ -25,6 +26,18 @@ if [ ! -f dist/cli/main.js ] || [ "$(cat dist/.built-from 2>/dev/null || true)" 
   echo "$HEAD_REV" > dist/.built-from
 fi
 echo "[run.sh] CLI: $(node dist/cli/main.js --version 2>/dev/null || echo '?')"
+
+# moomoo OpenD の閲覧専用中継（127.0.0.1 のみ）。moomoo SDK の入った python で動かす。
+# portal は停止時にプロセスグループごと止めるので、中継も一緒に止まる。
+BRIDGE_PY="${OPEND_BRIDGE_PYTHON:-/usr/bin/python3}"
+if [ "${OPEND_BRIDGE:-on}" != "off" ] && "$BRIDGE_PY" -c 'import moomoo' >/dev/null 2>&1; then
+  BRIDGE_PORT="${OPEND_BRIDGE_PORT:-8792}"
+  "$BRIDGE_PY" "$REPO/web/opend_bridge.py" --port "$BRIDGE_PORT" &
+  export MOOMOO_BRIDGE_URL="http://127.0.0.1:$BRIDGE_PORT"
+  echo "[run.sh] OpenD 中継を起動（$MOOMOO_BRIDGE_URL）"
+else
+  echo "[run.sh] OpenD 中継なし（moomoo SDK が無いか OPEND_BRIDGE=off）。株価は Yahoo から取得"
+fi
 
 PY="$REPO/.venv/bin/python"
 [ -x "$PY" ] || PY="$(command -v python3)"
