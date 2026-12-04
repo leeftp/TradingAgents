@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TradingAgents Research Desk</title>
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">TA</div>
+        <div><strong>TradingAgents</strong><span>Research Desk v1</span></div>
+      </div>
+      <nav aria-label="メインメニュー">
+        <button class="nav-item active" data-view="analysis"><span>◫</span> 新規分析</button>
+        <button class="nav-item" data-view="history"><span>◷</span> 分析履歴</button>
+      </nav>
+      <div class="sidebar-note">
+        <span class="status-dot"></span>
+        <div><strong>Research only</strong><small>注文は発注しません</small></div>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">MULTI-AGENT MARKET RESEARCH</p>
+          <h1 id="page-title">新規分析</h1>
+        </div>
+        <div class="top-status"><span class="status-dot"></span><span id="system-status">接続確認中</span></div>
+      </header>
+
+      <section id="analysis-view" class="view active">
+        <div class="layout-grid">
+          <form id="analysis-form" class="panel form-panel">
+            <div class="panel-heading">
+              <div><p class="step">01 / ANALYSIS SETUP</p><h2>調査条件</h2></div>
+              <span class="pill" id="provider-pill">MODEL</span>
+            </div>
+
+            <label class="field-label">市場</label>
+            <div id="market-options" class="market-options"></div>
+
+            <div class="field-grid">
+              <label><span>銘柄コード</span><input id="ticker" value="AAPL" maxlength="32" autocomplete="off" required></label>
+              <label><span>分析日</span><input id="trade-date" type="date" required></label>
+            </div>
+
+            <div class="divider"></div>
+            <p class="field-label">モデル設定</p>
+            <div class="field-grid">
+              <label><span>プロバイダー</span><select id="provider" required></select></label>
+              <label><span>モデル</span><select id="model" required></select></label>
+            </div>
+
+            <div class="divider"></div>
+            <p class="field-label">見る観点</p>
+            <div class="analyst-grid">
+              <label><input type="checkbox" name="analyst" value="market" checked><span><b>市場</b><small>価格・テクニカル</small></span></label>
+              <label><input type="checkbox" name="analyst" value="social" checked><span><b>センチメント</b><small>News・SNS</small></span></label>
+              <label><input type="checkbox" name="analyst" value="news" checked><span><b>ニュース</b><small>企業・マクロ</small></span></label>
+              <label><input type="checkbox" name="analyst" value="fundamentals" checked><span><b>財務</b><small>業績・バリュエーション</small></span></label>
+            </div>
+
+            <div class="divider"></div>
+            <p class="field-label">分析の深さ</p>
+            <label><span>調査にかける時間の上限（v1 は時間内で深さを自分で決める）</span><select id="research-depth"></select></label>
+
+            <div class="divider"></div>
+            <details id="portfolio-box" class="portfolio-box">
+              <summary><span class="field-label" style="display:inline">保有状況を考慮する</span> <small id="portfolio-summary">（使わない）</small></summary>
+              <label class="portfolio-toggle"><input type="checkbox" id="portfolio-enabled"><span>この分析に保有状況を渡す（自分の保有を前提に、何をどれだけ売買すべきかまで判断させる）</span></label>
+              <div class="field-grid">
+                <label><span>現金</span><input id="portfolio-cash" type="number" min="0" step="any" placeholder="例: 25000"></label>
+                <label><span>通貨</span><select id="portfolio-currency"><option>USD</option><option>JPY</option><option>HKD</option></select></label>
+              </div>
+              <div id="positions" class="positions"></div>
+              <button type="button" id="add-position" class="secondary">＋ 保有銘柄を追加</button>
+              <p class="privacy-note">入力内容はこのブラウザにだけ記憶します。保有ゼロ（現金のみ）の場合も「渡す」にすると「持っていない」前提で判断します。</p>
+            </details>
+
+            <button id="submit" class="primary" type="submit"><span>分析を開始</span><b>→</b></button>
+          </form>
+
+          <section class="panel activity-panel">
+            <div class="panel-heading"><div><p class="step">02 / LIVE STATUS</p><h2>実行状況</h2></div></div>
+            <div id="empty-state" class="empty-state"><div class="radar">◎</div><h3>分析の準備ができています</h3><p>条件を選択して開始すると、AIチームの進捗がここに表示されます。</p></div>
+            <div id="job-state" class="job-state hidden">
+              <div class="job-symbol"><span id="job-ticker">—</span><small id="job-meta">—</small></div>
+              <div class="progress-track"><span id="progress-bar"></span></div>
+              <div class="progress-copy"><strong id="progress-label">待機中</strong><span id="elapsed">0秒</span></div>
+              <ol id="job-steps" class="job-steps"></ol>
+            </div>
+          </section>
+        </div>
+        <div id="message" class="message hidden"></div>
+        <section id="result" class="result hidden"></section>
+      </section>
+
+      <section id="history-view" class="view">
+        <div class="panel history-panel">
+          <div class="panel-heading">
+            <div><p class="step">SAVED LOCALLY</p><h2>過去の分析</h2></div>
+            <button id="refresh-history" class="secondary">更新</button>
+          </div>
+          <p class="privacy-note">履歴は jitomini の <code>~/.tradingagents/web/history.json</code> に保存されます。</p>
+          <div id="history-list" class="history-list"></div>
+        </div>
+        <section id="history-detail" class="result hidden"></section>
+      </section>
+    </main>
+  </div>
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>
