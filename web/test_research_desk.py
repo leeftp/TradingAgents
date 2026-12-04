@@ -55,6 +55,14 @@ class UnitTests(unittest.TestCase):
         p = rd.normalize_portfolio({"cash": "1000", "currency": "usd", "positions": [{"ticker": "nvda", "quantity": 10, "average_price": ""}]})
         self.assertEqual(p, {"cash": 1000.0, "currency": "USD", "positions": [{"ticker": "NVDA", "quantity": 10.0, "average_price": None}]})
 
+    def test_instrument_keys_follow_v1(self):
+        self.assertEqual(rd.instrument_key("0700.HK"), "XHKG:700")
+        self.assertEqual(rd.instrument_key("7203.T"), "XTKS:7203")
+        self.assertEqual(rd.instrument_key("BTC-USD"), "crypto:BTC-USD")
+        self.assertEqual(rd.instrument_key("BRK.B"), "BRK.B")
+        job = rd.Job(id="x", ticker="0700.HK", trade_date="2026-12-01", analysts=["market"], model="openai/x")
+        self.assertIn("銘柄キーは XHKG:700", rd.build_question(job))
+
     def test_question_mentions_portfolio_and_format(self):
         job = rd.Job(id="x", ticker="AAPL", trade_date="2026-12-01", analysts=["market"], model="openai/x",
                      portfolio={"cash": 500.0, "currency": "USD", "positions": [{"ticker": "AAPL", "quantity": 3.0, "average_price": 150.0}]})

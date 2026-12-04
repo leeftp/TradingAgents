@@ -212,9 +212,24 @@ def public_config() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- 質問文と結果
+def instrument_key(ticker: str) -> str:
+    """画面の表記（Yahoo 風）を v1 の銘柄キーへ: 0700.HK → XHKG:700、7203.T → XTKS:7203、BTC-USD → crypto:BTC-USD。"""
+    hk = re.fullmatch(r"(\d{1,5})\.HK", ticker)
+    if hk:
+        return f"XHKG:{int(hk.group(1))}"
+    jp = re.fullmatch(r"(\d{4}[A-Z0-9]?)\.T", ticker)
+    if jp:
+        return f"XTKS:{jp.group(1)}"
+    if is_crypto(ticker):
+        return f"crypto:{ticker}"
+    return ticker
+
+
 def build_question(job: "Job") -> str:
+    key = instrument_key(job.ticker)
+    target = job.ticker if key == job.ticker else f"{job.ticker}（データ取得時の銘柄キーは {key}）"
     lines = [
-        f"{job.ticker} について、{job.trade_date} 時点で入手できる情報だけを使って投資判断のための総合分析をしてください。",
+        f"{target} について、{job.trade_date} 時点で入手できる情報だけを使って投資判断のための総合分析をしてください。",
         "見る観点: " + "、".join(ALLOWED_ANALYSTS[a] for a in job.analysts) + "。",
         "強気・弱気の両方の論点と、主なリスク（下振れシナリオ・損切りの目安）を検討してください。",
     ]

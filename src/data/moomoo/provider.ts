@@ -61,6 +61,14 @@ export function moomooCode(key: string): string {
   const { kind, id } = parseInstrument(key);
   if (kind !== "security")
     throw new DataError("unsupported", `${NAME} serves listed securities only, not ${key}`, { source: NAME });
+  // Yahoo's spelling, as a model may write it: 0700.HK, 7203.T.
+  const hk = /^(\d{1,5})\.HK$/.exec(id);
+  if (hk) return `HK.${(hk[1] as string).padStart(5, "0")}`;
+  const jp = /^(\d{4}[A-Z0-9]?)\.T$/.exec(id);
+  if (jp) return `JP.${jp[1]}`;
+  if (/\.(L|TO|NS|BO|DE|PA|AX|SS|SZ|KS|TW)$/.test(id)) {
+    throw new DataError("unsupported", `${NAME} has no code for ${id}`, { source: NAME });
+  }
   const [mic, symbol] = id.includes(":") ? (id.split(":", 2) as [string, string]) : [undefined, id];
   if (!mic || US_VENUES.has(mic)) return `US.${symbol}`;
   if (mic === "XHKG" && /^\d+$/.test(symbol)) return `HK.${symbol.padStart(5, "0")}`;

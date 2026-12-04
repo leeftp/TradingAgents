@@ -163,6 +163,7 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError as exc:
             self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc), "kind": "invalid"})
         except LookupError as exc:
+            LOGGER.warning("OpenD refused %s: %s", url.path, exc)
             self._json(HTTPStatus.UNPROCESSABLE_ENTITY, {"error": str(exc), "kind": "no_data"})
         except ConnectionError as exc:
             self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": str(exc), "kind": "unavailable"})
